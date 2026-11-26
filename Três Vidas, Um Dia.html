@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Três Vidas, Um Dia</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#efe9dc;--pn:#fffdf7;--tx:#1d1d2b;--mu:#5d5b6b;--ln:#d6cfbd;--ac:#e0a526;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14141f;--pn:#20203a;--tx:#f2f0ea;--mu:#a9a8bd;--ln:#34345a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14141f;--pn:#20203a;--tx:#f2f0ea;--mu:#a9a8bd;--ln:#34345a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,sans-serif}
+#app{max-width:480px;margin:0 auto;padding:16px}
+h1,.px{font-family:"Press Start 2P",ui-monospace,monospace;line-height:1.7}
+h1{font-size:18px;margin:8px 0 12px}
+.px{font-size:10px;color:var(--mu);margin:4px 0 8px}
+p{margin:8px 0}.mu{color:var(--mu);font-size:14px}
+#cv{width:100%;image-rendering:pixelated;border:3px solid var(--tx);display:block;background:#000}
+.hud{display:flex;gap:10px;align-items:center;font-size:14px;margin:10px 0}
+#vb{flex:1;height:14px;background:var(--ln);border:2px solid var(--tx)}
+#vb i{display:block;height:100%;width:100%;background:#e04b4b;transition:width .4s}
+.opt{display:block;width:100%;text-align:left;padding:13px 14px;margin:8px 0;border:2px solid var(--tx);border-radius:6px;background:var(--pn);color:var(--tx);font:inherit;cursor:pointer}
+.opt:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.opt:disabled{opacity:.45;cursor:not-allowed}
+.go{background:var(--ac);color:#1d1d2b;font-weight:700;text-align:center}
+.card{display:flex;gap:14px;align-items:center}
+.card canvas{width:48px;height:64px;image-rendering:pixelated;flex:none;background:var(--ln)}
+.card small{color:var(--mu)}
+#ob b{font-size:17px}
+</style></head><body><div id="app">
+<section id="menu"><h1>TRÊS VIDAS,<br>UM DIA</h1>
+<p>O mesmo dia, três pontos de partida. Escolha quem você será e decida: cada escolha tem consequências, e elas não pesam igual para todos.</p>
+<div id="cards"></div></section>
+<section id="game" hidden>
+<div class="px" id="ph"></div>
+<canvas id="cv" width="128" height="80"></canvas>
+<div class="hud"><span>Vida</span><div id="vb"><i></i></div><span id="mo"></span><span>Itens <b id="it">0</b></span></div>
+<p id="ob"></p><p class="mu" id="en"></p>
+<div id="bx"><p id="q"></p><div id="ops"></div></div>
+<div id="rs" hidden><p id="rt"></p><p class="mu" id="dl"></p><button class="opt go" id="nx"></button></div>
+</section>
+<section id="end" hidden><h1 id="et"></h1><p id="ex"></p><p id="cl"></p>
+<p class="mu">Jogue com os outros dois personagens e compare os caminhos.</p>
+<button class="opt go" id="again">Jogar de novo</button><button class="opt" id="back">Escolher outro personagem</button></section>
+</div>
+<script>
+const $=s=>document.querySelector(s),cv=$("#cv"),x=cv.getContext("2d");
+const SK="#d9a37a";
+const C=[
+{n:"Henrique",c:"Classe alta",a:"#f5c518",ok:"Você viveu um dia como Henrique, na classe alta. O dinheiro comprou tempo, saúde e segurança: quando algo deu errado, sempre havia uma saída paga. Para ele, os obstáculos eram opções, e não ameaças.",ko:"Mesmo com todo o dinheiro, Henrique não aguentou o ritmo. A riqueza compra tempo e cuidado, mas só ajuda quando é usada para isso. Ainda assim, é raro que a classe alta fique sem uma saída paga.",v:100,d:5000,sk:SK,hr:"#2b2b2b",bd:"#15151c",lg:"#101018",sh:"#000",ti:"#c0392b",ac:"#f5c518",f:[
+{n:"Rumo à reunião",o:"Chegar cedo à reunião do contrato.",e:"Trânsito",ec:"#c0392b",bg:["#8ecbff","#8e9aa6",0],q:"São 7h40. A reunião decisiva é às 8h30, do outro lado da cidade.",a:[
+{t:"Ir de helicóptero",d:-800,v:5,it:"Contrato fechado",r:"Você sobrevoa o congestionamento e chega 40 minutos antes. Café, calma e contrato assinado."},
+{t:"Chamar o motorista particular",d:-200,v:-5,r:"O carro blindado pega o trânsito pesado. Você chega em cima da hora, estressado."}]},
+{n:"A dor nas costas",o:"Cuidar da saúde sem parar o trabalho.",e:"Estresse",ec:"#8e44ad",bg:["#d8f1ee","#e9e2d0",1],q:"Uma dor nas costas persiste há semanas.",a:[
+{t:"Clínica premium, sem fila",d:-600,v:25,it:"Check-up completo",r:"Em duas horas você é atendido pelo melhor especialista. A dor vai embora."},
+{t:"Ignorar e fechar mais um negócio",d:1000,v:-20,r:"O negócio rende, mas o corpo cobra a conta."}]},
+{n:"O processo",o:"Resolver o processo trabalhista da empresa.",e:"Processo",ec:"#34495e",bg:["#b8a98a","#5b3a29",1],q:"A empresa foi processada por irregularidades trabalhistas.",a:[
+{t:"Contratar a banca de advogados mais cara",d:-1500,v:5,it:"Processo arquivado",r:"O caso é arquivado e você nem precisa comparecer."},
+{t:"Assumir o erro e indenizar a equipe",d:-700,v:10,it:"Respeito da equipe",r:"Custa menos do que os advogados, e você dorme em paz."}]},
+{n:"A prova do filho",o:"Garantir o futuro do filho.",e:"Vestibular",ec:"#d35400",bg:["#f3e3c3","#9c6b3f",1],q:"Seu filho tem uma prova decisiva e está inseguro.",a:[
+{t:"Contratar os melhores professores particulares",d:-400,v:5,it:"Aprovação garantida",r:"Com apoio e estrutura, ele passa com folga."},
+{t:"Cancelar a reunião e estudar com ele",d:0,v:10,it:"Tempo em família",r:"Você passa a noite ao lado dele. Algumas coisas o dinheiro não compra."}]},
+{n:"A crise",o:"Proteger o patrimônio.",e:"Crise",ec:"#16a085",bg:["#9fb3c8","#7a8691",0],q:"A economia entra em crise e o mercado despenca.",a:[
+{t:"Contratar consultoria e diversificar os investimentos",d:-300,v:0,it:"Patrimônio protegido",r:"Seu dinheiro se espalha por lugares seguros. A crise passa de leve."},
+{t:"Esperar para ver o que acontece",d:-1000,v:-10,r:"Você perde uma parte, mas o patrimônio sobrevive."}]}]},
+{n:"Marina",c:"Classe média",a:"#4aa3ff",ok:"Você viveu um dia como Marina, na classe média. Ela tem o suficiente para viver, mas pouco para errar: cada imprevisto vira conta, e cada conquista exige esforço extra. Ela segue em frente sem uma rede de proteção.",ko:"Marina esgotou as forças. Na classe média, o cansaço e as dívidas se acumulam sem rede de proteção, e uma sequência de imprevistos pode derrubar o plano de vida.",v:100,d:800,sk:SK,hr:"#4a2c1a",bd:"#2f6db5",lg:"#34495e",sh:"#6b4a2b",f:[
+{n:"A chuva da manhã",o:"Chegar ao escritório às 9h.",e:"Atraso",ec:"#e67e22",bg:["#a9b8c6","#7f8a93",0],q:"Está chovendo forte e você precisa chegar no horário.",a:[
+{t:"Ir de carro financiado",d:-60,v:0,it:"Pontualidade",r:"Gasolina e estacionamento pesam, mas você chega seca e no horário."},
+{t:"Pegar o ônibus lotado",d:-5,v:-8,r:"Você chega encharcada e 15 minutos atrasada."}]},
+{n:"Os boletos",o:"Manter a faculdade em dia.",e:"Boleto",ec:"#c0392b",bg:["#e8dcc0","#b89b72",1],q:"A mensalidade da faculdade venceu e o salário já está no fim.",a:[
+{t:"Pagar à vista",d:-450,v:-5,it:"Mensalidade em dia",r:"Você paga, mas fica sem reserva até o fim do mês."},
+{t:"Fazer bicos nos fins de semana",d:120,v:-20,r:"Você ganha um extra para negociar a mensalidade, mas dorme pouco e o cansaço aparece."}]},
+{n:"A dor de dente",o:"Resolver a dor sem faltar ao trabalho.",e:"Dor",ec:"#8e44ad",bg:["#dbe6ea","#cfd6d9",1],q:"Uma dor de dente forte aparece à noite.",a:[
+{t:"Consulta pelo plano odontológico",d:-150,v:15,it:"Tratamento concluído",r:"Você é atendida em poucos dias e a dor passa."},
+{t:"Esperar a dor passar",d:0,v:-20,r:"A dor volta pior e atrapalha o sono e o trabalho."}]},
+{n:"A promoção",o:"Disputar a vaga de gerente.",e:"Concorrência",ec:"#d35400",bg:["#e6e6ef","#a0a0b0",1],q:"Abriu uma vaga de gerente, e os outros candidatos têm mais contatos que você.",a:[
+{t:"Fazer um curso de especialização à noite",d:-300,v:-10,it:"Certificado",r:"Você se esforça nas noites e fins de semana e fica mais qualificada, mas esgotada."},
+{t:"Seguir no cargo atual",d:0,v:5,r:"Você preserva a saúde e o tempo, mas a vaga vai para outra pessoa."}]},
+{n:"O carro quebrou",o:"Resolver o imprevisto sem se endividar.",e:"Imprevisto",ec:"#c0392b",bg:["#b8c4d0","#7f8a93",0],q:"O carro quebra e o conserto custa caro.",a:[
+{t:"Pagar o conserto com a reserva",d:-400,v:-5,it:"Carro consertado",r:"Sai caro, mas você segue com o carro e com a sua rotina."},
+{t:"Vender o carro e usar transporte público",d:300,v:-10,r:"Você resolve o dinheiro, mas acorda mais cedo e perde parte da independência."}]}]},
+{n:"Josué",c:"Classe baixa",a:"#c9a66b",ok:"Você viveu um dia como Josué, na classe baixa. Quase toda escolha custava tempo, saúde ou dinheiro que ele não tinha, e a opção era quase sempre a menos pior. Ainda assim, ele seguiu em frente, com esforço dobrado e a ajuda de quem estava por perto.",ko:"Josué não resistiu ao peso do dia. Na classe baixa, cada imprevisto custa mais caro: faltam dinheiro, tempo e serviços que funcionem. Isso não é falta de esforço, é falta de oportunidades.",v:100,d:50,sk:SK,hr:"#222",bd:"#8a8f94",lg:"#4a4f55",sh:"#2e86c1",pt:1,f:[
+{n:"A caminhada",o:"Chegar ao emprego às 7h.",e:"Distância",ec:"#7f6a4f",bg:["#c9b79c","#8a7d6b",0],q:"O trabalho começa às 7h e você mora a 12 km.",a:[
+{t:"Ir a pé",d:0,v:-12,r:"Você sai de madrugada, economiza a passagem, mas chega 40 minutos atrasado e leva uma bronca."},
+{t:"Pegar o ônibus",d:-9,v:-3,it:"Dia completo de trabalho",r:"Você chega no horário, mas a passagem pesou no bolso."}]},
+{n:"A febre",o:"Cuidar da filha e não perder o dia.",e:"Fila",ec:"#7f8c8d",bg:["#b9ad96","#6e6455",1],q:"Sua filha acordou com febre alta antes do trabalho.",a:[
+{t:"Levar ao posto de saúde (5 h de fila)",d:-30,v:-5,it:"Filha medicada",r:"Ela é atendida no fim da tarde, e você perde a diária do dia."},
+{t:"Comprar remédio sem consulta",d:-25,v:-10,r:"O remédio alivia um pouco, mas a preocupação não passa."}]},
+{n:"A enchente",o:"Proteger a casa e a família.",e:"Chuva",ec:"#2e86c1",bg:["#2c3e50","#3b3b3b",2],q:"A chuva forte alaga a casa durante a noite.",a:[
+{t:"Pedir ajuda aos vizinhos",d:0,v:-5,it:"Colchão salvo",r:"Juntos vocês salvam o que dá. Ninguém dorme, mas ninguém fica sozinho."},
+{t:"Pegar dinheiro com um agiota",d:300,v:-15,r:"O dinheiro resolve agora. Os juros vão cobrar depois."}]},
+{n:"O aluguel",o:"Manter o teto da família.",e:"Cobrança",ec:"#6c5b7b",bg:["#d7b88a","#8a7d6b",0],q:"O aluguel vence e o dinheiro não fecha.",a:[
+{t:"Fazer bico extra de madrugada",d:60,v:-20,it:"Aluguel pago",r:"Você consegue pagar, mas dorme duas horas por noite."},
+{t:"Pedir mais prazo ao dono da casa",d:0,v:-5,r:"Ele aceita, mas cobra juros e avisa que não vai se repetir."}]},
+{n:"O curso",o:"Tentar estudar à noite.",e:"Cansaço",ec:"#2c3e50",bg:["#35324a","#2b2b3a",2],q:"Existe um curso gratuito à noite, mas você sai do trabalho exausto.",a:[
+{t:"Ir ao curso mesmo cansado",d:-9,v:-12,it:"Primeira aula",r:"Você chega tarde e sem jantar, mas aprende algo que ninguém tira de você."},
+{t:"Ir para casa descansar",d:0,v:10,r:"O corpo agradece, mas o curso passa e a chance também."}]}]}];
+let ch,pi,st,fr=0;
+const show=id=>{["menu","game","end"].forEach(k=>$("#"+k).hidden=k!=id);scrollTo(0,0)};
+const fm=n=>n.toLocaleString("pt-BR");
+function spr(g,c,ox,oy){const r=(a,b,w,h,k)=>{g.fillStyle=k;g.fillRect(ox+a,oy+b,w,h)};
+r(-2,8,12,12,c.bd);r(-4,9,2,10,c.bd);r(10,9,2,10,c.bd);r(-4,19,2,2,c.sk);r(10,19,2,2,c.sk);
+r(0,20,4,7,c.lg);r(5,20,4,7,c.lg);r(0,27,4,2,c.sh);r(5,27,4,2,c.sh);
+r(0,0,8,8,c.sk);r(0,0,8,3,c.hr);r(2,4,1,1,"#000");r(5,4,1,1,"#000");
+if(c.ti){r(3,8,2,9,c.ti);r(-4,17,2,2,c.ac)}else if(c.pt)r(0,12,4,4,"#7a5a3a");else r(1,8,6,2,"#fff")}
+function draw(){const f=ch.f[pi],[sk,gd,k]=f.bg,R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
+R(0,0,128,80,sk);
+if(k==0)for(let i=0;i<8;i++){const h=16+i*37%26;R(i*17,62-h,15,h,"rgba(0,0,0,.25)");R(i*17+3,66-h,3,3,"#ffe9a0");R(i*17+9,66-h,3,3,"#ffe9a0")}
+if(k==1){R(10,8,26,22,"#cfe9ff");R(22,8,2,22,sk);R(84,10,24,16,"rgba(0,0,0,.18)")}
+if(k==2){for(let i=0;i<30;i++)R(i*37%128,(i*53+fr*13)%60,1,3,"#99ddee");R(96,36,26,26,"#5a4632");R(94,32,30,5,"#3a2c1e");R(104,46,8,16,"#251a10")}
+R(0,62,128,18,gd);spr(x,ch,34,37);
+const e=f.ec,y=48+fr%2*2;
+R(78,y+4,16,14,e);R(80,y,12,4,e);R(80,y+7,3,3,"#fff");R(88,y+7,3,3,"#fff");R(81,y+8,2,2,"#000");R(88,y+8,2,2,"#000");R(79,y+5,5,1,"#000");R(87,y+5,5,1,"#000");R(82,y+13,8,2,"#000")}
+setInterval(()=>{fr++;if(ch&&!$("#game").hidden)draw()},400);
+const hud=()=>{$("#vb i").style.width=Math.max(0,st.v)+"%";$("#mo").textContent="R$ "+fm(st.d);$("#it").textContent=st.i};
+function load(){const f=ch.f[pi];
+$("#ph").textContent=`${ch.n} · fase ${pi+1} de ${ch.f.length}`;
+$("#ob").innerHTML=`<b>${f.n}</b><br>Objetivo: ${f.o}`;
+$("#en").textContent="Obstáculo: "+f.e;$("#q").textContent=f.q;
+$("#ops").innerHTML=f.a.map((a,j)=>{const no=-a.d>st.d;
+return `<button class="opt" data-j="${j}"${no?" disabled":""}>${a.t}${a.d<0?` <small>(−R$ ${fm(-a.d)})</small>`:""}${no?" <small>sem dinheiro</small>":""}</button>`}).join("");
+$("#bx").hidden=false;$("#rs").hidden=true;hud();draw()}
+$("#ops").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;
+const a=ch.f[pi].a[+b.dataset.j];
+st.d=Math.max(0,st.d+a.d);st.v=Math.min(100,st.v+a.v);if(a.it)st.i++;hud();
+$("#bx").hidden=true;$("#rs").hidden=false;$("#rt").textContent=a.r;
+$("#dl").textContent=`Vida ${a.v>=0?"+":"−"}${Math.abs(a.v)} · Dinheiro ${a.d>=0?"+":"−"}R$ ${fm(Math.abs(a.d))}`+(a.it?` · Item: ${a.it}`:"");
+$("#nx").textContent=st.v<=0?"Fim de jogo":pi<ch.f.length-1?"Próxima fase":"Ver o fim do dia"};
+$("#nx").onclick=()=>{if(st.v<=0)fim(0);else if(pi<ch.f.length-1){pi++;load()}else fim(1)};
+function fim(w){show("end");
+$("#et").textContent=w?"O DIA TERMINOU":"FIM DE JOGO";
+$("#ex").textContent=w?`${ch.n} chegou ao fim do dia com ${st.v}% de vida, R$ ${fm(st.d)} e ${st.i} ${st.i==1?"item":"itens"}.`:`${ch.n} não aguentou o peso do dia.`;$("#cl").textContent=ch[w?"ok":"ko"]}
+function go(i){ch=C[i];st={v:ch.v,d:ch.d,i:0};pi=0;document.documentElement.style.setProperty("--ac",ch.a);show("game");load()}
+$("#again").onclick=()=>go(C.indexOf(ch));
+$("#back").onclick=()=>{document.documentElement.style.removeProperty("--ac");show("menu")};
+C.forEach((c,i)=>{const b=document.createElement("button");b.className="opt card";
+b.innerHTML=`<canvas width="24" height="32"></canvas><span><b>${c.n}</b> · ${c.c}<br><small>R$ ${fm(c.d)} no bolso</small></span>`;
+spr(b.firstChild.getContext("2d"),c,6,2);b.onclick=()=>go(i);$("#cards").append(b)});
+</script></body></html>
